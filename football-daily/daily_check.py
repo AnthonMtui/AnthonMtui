@@ -265,6 +265,10 @@ OUT.sort(key=lambda x: (x['f']['ko'], x['f']['league'], x['f']['home']))
 if not OUT:
     print('No matches left to analyse today'); sys.exit(2)
 MK = [m[0] for m in OUT[0]['m']]
+_nan = lambda v: None if (isinstance(v, float) and np.isnan(v)) else v
+json.dump([dict(ko=x['f']['ko'], league=x['f']['league'], home=x['f']['home'], away=x['f']['away'], data=x['q'], news=x['news'],
+                odds=[_nan(float(v)) for v in x['odds']], market=m[0], selection=m[1], p=_nan(float(m[2])), verdict=m[3], note=m[4])
+           for x in OUT for m in x['m']], open(os.path.join(D, 'picks.json'), 'w'))
 print('matches analysed', len(OUT), '| with odds', sum(x['q'] == 'High' for x in OUT))
 
 AR = 'Arial'
