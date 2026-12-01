@@ -39,8 +39,11 @@ echo "[6/6] Analysis and Excel"
 O1="$OUT/Daily_Check_${DAYLABEL}_Version1.xlsx"; O2="$OUT/Daily_Check_${DAYLABEL}_Version2_My_Picks.xlsx"
 python3 -I "$HERE/daily_check.py" "$WORK" "$O1" "$O2"; rc=$?
 if [ $rc -ne 0 ]; then echo "analysis step ended with code $rc"; exit $rc; fi
+# every common SportyBet market + Bet Builder combinations, for the session on the person's computer (built-in browser)
+O3="$OUT/SportyBet_markets_${DAYLABEL}.md"
+python3 -I "$HERE/sportybet_markets.py" "$WORK" "$O3" || O3=""
 # fill formula values if LibreOffice + the xlsx recalc helper are available (Excel recalculates on open anyway)
 RECALC=$(ls /root/.claude/skills/synced/*/xlsx/scripts/recalc.py 2>/dev/null | head -1)
 if [ -n "$RECALC" ] && command -v soffice >/dev/null; then for f in "$O1" "$O2"; do python3 "$RECALC" "$f" 90 >/dev/null 2>&1; done; fi
 echo "No games today in: $(python3 -I -c "import json,sys; print(', '.join(json.load(open(sys.argv[1]))))" "$WORK/no_games_today.json")"
-echo "OUTPUT_FILES: $O1 $O2"
+echo "OUTPUT_FILES: $O1 $O2 $O3"

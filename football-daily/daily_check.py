@@ -265,7 +265,9 @@ for f in FX:
     if q == 'Low' and n10 == 0:  # no bookmaker odds AND no recent results: goal markets would be a pure default, so do not rate them
         GM = {'Win/Draw/Lose', '3 goals in a row - No', 'Over 1.5', 'Over 2.5', 'Over 3.5', 'Over 4.5', 'Under 4.5', 'Weak team handicap +2', 'Weak team handicap +3'}
         markets = [(m[0], m[1], np.nan, 'N/A', 'no odds and no recent results for these teams') if m[0] in GM else m for m in markets]
-    OUT.append(dict(f=f, q=q, lh=lh, la=la, odds=odds, m=markets, news=news or '-', fav=fav, weak=weak,
+    OUT.append(dict(f=f, q=q, lh=lh, la=la, sig=sig, n10=n10, odds=odds, m=markets, news=news or '-', fav=fav, weak=weak,
+                    extra=dict(c1u15=cr['c1u15'], no1h=cr['no1h'] if top else np.nan, sgno=cr['sgno'] if top else np.nan,
+                               sot_u135=p_sot, sot_over=sot_over, sot_note=sot_note),
                     form_h=' '.join(res(a, b) for a, b in hl), form_a=' '.join(res(a, b) for a, b in al),
                     h2h='; '.join(f"{e['home']} {e['hs']}-{e['as_']} {e['away']} ({e['date'][:4]})" for e in h2_) or 'no meetings',
                     ko=f['ko'][8:10] + ':' + f['ko'][10:12] + ('' if f['ko'][:8] == TODAY else ' (next day)')))
@@ -277,6 +279,12 @@ _nan = lambda v: None if (isinstance(v, float) and np.isnan(v)) else v
 json.dump([dict(ko=x['f']['ko'], league=x['f']['league'], home=x['f']['home'], away=x['f']['away'], data=x['q'], news=x['news'],
                 odds=[_nan(float(v)) for v in x['odds']], market=m[0], selection=m[1], p=_nan(float(m[2])), verdict=m[3], note=m[4])
            for x in OUT for m in x['m']], open(os.path.join(D, 'picks.json'), 'w'))
+# per-match model inputs, used by sportybet_markets.py to price every SportyBet market and Bet Builder combination
+json.dump([dict(ko=x['f']['ko'], league=x['f']['league'], home=x['f']['home'], away=x['f']['away'], data=x['q'], n10=x['n10'],
+                lh=x['lh'], la=x['la'], sig=x['sig'], news=x['news'], verdicts={m[0]: m[3] for m in x['m']},
+                extra={k: ({kk: _nan(float(vv)) for kk, vv in v.items()} if isinstance(v, dict) else (v if isinstance(v, str) else _nan(float(v))))
+                       for k, v in x['extra'].items()})
+           for x in OUT], open(os.path.join(D, 'models.json'), 'w'))
 print('matches analysed', len(OUT), '| with odds', sum(x['q'] == 'High' for x in OUT))
 
 AR = 'Arial'
