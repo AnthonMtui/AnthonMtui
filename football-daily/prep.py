@@ -71,6 +71,20 @@ RULES = [
     (r'^azerbaijan$', r'^premier league$', 'Azerbaijan Premier League', '-'),
     (r'^malawi$', r'super league', 'Malawi Super League', '-'),
     (r'^kenya$', r'super league', 'Kenya Super League', '-'),
+    # added 1 Dec 2026
+    (r'^italy$', r'coppa italia', 'Italy Coppa Italia', '-'),
+    (r'^spain$', r'copa del rey', 'Spain Copa del Rey', '-'),
+    (r'^germany$', r'dfb', 'Germany DFB Pokal', '-'),
+    (r"women's world cup", r'.', "FIFA Women's World Cup Qualification", '-'),
+    (r'^netherlands$', r'knvb', 'Netherlands KNVB Beker', '-'),
+    (r'concacaf', r'women', 'CONCACAF Championship, Women', '-'),
+    (r'^scotland$', r'^championship$', 'Scotland Championship', 'SHOTS'),
+    (r'^england$', r'^league 2$', 'England League Two', 'SHOTS'),
+    (r'^india$', r'indian football league|^ifl', 'India IFL', '-'),
+    (r'^romania$', r'roman(ia|ian) cup', 'Romania Cup', '-'),
+    (r'^uganda$', r'premier league', 'Uganda Premier League', '-'),
+    (r'^kuwait$', r'premier league', 'Kuwait Premier League', '-'),
+    (r'^azerbaijan$', r'cup', 'Azerbaijan Cup', '-'),
 ]
 
 
