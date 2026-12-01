@@ -86,7 +86,7 @@ def comp(key):
     if len(gt) >= 20:
         tot = gt['sot_h'] + gt['sot_a']; mu, var = tot.mean(), tot.var()
         r.update(s_h=gt['sot_h'].mean(), s_a=gt['sot_a'].mean(), s_disp=float(np.clip(mu ** 2 / max(var - mu, 1e-3), 3, 200)) if var > mu else 200.0,
-                 s_emp=float((tot <= 13).mean()))
+                 s_emp=float((tot <= 13).mean()), s_tot=tot.values)
     return r, g
 
 
@@ -207,13 +207,17 @@ for f in FX:
     fav_h = mp['H_WIN'] >= mp['A_WIN']; fav, weak = (H, A) if fav_h else (A, H)
     marg = Dm if fav_h else -Dm
     w2 = float((S * (marg <= 1)).sum()); w3 = float((S * (marg <= 2)).sum()); fav_p = max(mp['H_WIN'], mp['A_WIN'])
-    p_sot = np.nan; sot_note = 'no shots data'
+    p_sot = np.nan; sot_note = 'no shots data'; sot_over = {l: np.nan for l in (6.5, 7.5, 8.5, 9.5)}
     if f['grp'] in ('TOP', 'T2', 'SHOTS') and cr.get('s_h') is not None:
         gm = (cr['s_h'] + cr['s_a']) / 2
         hf, ha, nh = team_sot(cr['gt'], H, gm); af, aa, na = team_sot(cr['gt'], A, gm)
         mu = cr['s_h'] * (hf / gm) * (aa / gm) + cr['s_a'] * (af / gm) * (ha / gm)
         p_sot = 0.7 * float(nbinom.cdf(13, cr['s_disp'], cr['s_disp'] / (cr['s_disp'] + mu))) + 0.3 * cr['s_emp']
         sot_note = f'expected shots on target {mu:.1f}'
+        for line, infl in ((6.5, 1.15), (7.5, 1.25), (8.5, 1.25), (9.5, 1.25)):  # miss chance raised per backtest (8,504 matches)
+            pm = 1 - float(nbinom.cdf(int(line), cr['s_disp'], cr['s_disp'] / (cr['s_disp'] + mu)))
+            raw = 0.7 * pm + 0.3 * float((cr['s_tot'] > line).mean())
+            sot_over[line] = 1 - (1 - raw) * infl
     top = f['grp'] == 'TOP'
     news = '; '.join(x for x in (discipline(g, H), discipline(g, A)) if x)
     n10 = len(hl) + len(al)
@@ -256,7 +260,8 @@ for f in FX:
         ('1st-half cards Under 1.5', '0 or 1 card before half-time', cr['c1u15'], verdict(cr['c1u15'], 0.80, 0.72),
          f"competition rate ({cr['n_c1']} games)" if not np.isnan(cr['c1u15']) else 'no reliable card data'),
         ('Shots on target Under 13.5', 'Under 13.5 shots on target', p_sot, verdict(p_sot, 0.92, 0.88), sot_note),
-    ]
+    ] + [(f'Shots on target Over {l}', f'Over {l} shots on target', sot_over[l], verdict(sot_over[l], 0.82, 0.75), sot_note)
+         for l in (6.5, 7.5, 8.5, 9.5)]
     OUT.append(dict(f=f, q=q, lh=lh, la=la, odds=odds, m=markets, news=news or '-', fav=fav, weak=weak,
                     form_h=' '.join(res(a, b) for a, b in hl), form_a=' '.join(res(a, b) for a, b in al),
                     h2h='; '.join(f"{e['home']} {e['hs']}-{e['as_']} {e['away']} ({e['date'][:4]})" for e in h2_) or 'no meetings',
@@ -312,6 +317,9 @@ RULES = [('Win/Draw/Lose', 'GOOD 65%+ (70%+ Low data), OK 55%+; last 10 games mu
          ('1st-half cards Under 1.5', 'At most 1 card (yellow or red) before half-time. Competition rate this season (needs 20+ matches with card data). GOOD 80%+, OK 72%+.'),
          ('Shots on target Under 13.5', 'Both teams together 13 or fewer shots on target. Top leagues and 2nd tiers. 70% team model + 30% competition rate; '
                                         'backtested on 8,504 matches (top band 96.4% predicted vs 96.1% actual). GOOD 92%+, OK 88%+.'),
+         ('Shots on target Over 6.5 / 7.5 / 8.5 / 9.5', 'Both teams together have MORE shots on target than the line. Same team model as Under 13.5. '
+                                                       'Backtested on 8,504 matches: Over 6.5 82% predicted vs 81.9% actual; the miss chance is raised 15% (6.5) '
+                                                       'and 25% (7.5+) to remove slight over-confidence at the top. GOOD 82%+, OK 75%+.'),
          ('Data High / Low', 'High = expected goals from bookmaker odds (DraftKings via ESPN). Low = no odds: last 10 games + H2H with extra uncertainty, thresholds +3 points.'),
          ('Team news', "Red cards / second yellows in each team's most recent match in this competition are flagged as likely suspensions. "
                        'INJURIES ARE NOT INCLUDED: no injury feed is reachable from here - check team news before betting.')]
