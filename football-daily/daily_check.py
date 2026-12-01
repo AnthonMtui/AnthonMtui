@@ -218,7 +218,7 @@ for f in FX:
             pm = 1 - float(nbinom.cdf(int(line), cr['s_disp'], cr['s_disp'] / (cr['s_disp'] + mu)))
             raw = 0.7 * pm + 0.3 * float((cr['s_tot'] > line).mean())
             sot_over[line] = 1 - (1 - raw) * infl
-    top = f['grp'] == 'TOP'
+    top = f['grp'] in ('TOP', 'T2')  # tier 1-2 of ENG/ESP/GER/ITA/FRA/NED (incl. Championship) + England League One
     news = '; '.join(x for x in (discipline(g, H), discipline(g, A)) if x)
     n10 = len(hl) + len(al)
     chk = lambda fn: (sum(bool(fn(a, b)) for a, b in hl + al), n10)
@@ -250,9 +250,9 @@ for f in FX:
         ('Over 4.5', 'Over 4.5 goals', ov[4.5], verdict(ov[4.5], 0.80, 0.70, low), ''),
         ('Under 4.5', 'Under 4.5 goals', mp['U5'], vu, f'last 10 {L(u45)}, H2H {L(h2u)}'),
         ('No sub in 1st half', 'No substitution before half-time', cr['no1h'] if top else np.nan,
-         verdict(cr['no1h'], 0.85, 0.80) if top else 'N/A', f"competition rate ({cr['n_sub']} games)" if top else 'top leagues only'),
+         verdict(cr['no1h'], 0.85, 0.80) if top else 'N/A', f"competition rate ({cr['n_sub']} games)" if top else 'top leagues, Championship & League One only'),
         ('No goal by a substitute', 'Substitute to score: No', cr['sgno'] if top else np.nan,
-         verdict(cr['sgno'], 0.75, 0.68) if top else 'N/A', f"competition rate ({cr['n_sg']} games)" if top else 'top leagues only'),
+         verdict(cr['sgno'], 0.75, 0.68) if top else 'N/A', f"competition rate ({cr['n_sg']} games)" if top else 'top leagues, Championship & League One only'),
         ('Weak team handicap +2', f"{weak} +2 (handicap {'2:0' if weak == H else '0:2'})", w2 if fav_p >= 0.45 else np.nan,
          verdict(w2, 0.88, 0.82, low) if fav_p >= 0.45 else 'N/A', f'wins unless {fav} win by 2+' if fav_p >= 0.45 else 'no clear favourite'),
         ('Weak team handicap +3', f"{weak} +3 (handicap {'3:0' if weak == H else '0:3'})", w3 if fav_p >= 0.45 else np.nan,
@@ -308,9 +308,9 @@ RULES = [('Win/Draw/Lose', 'GOOD 65%+ (70%+ Low data), OK 55%+; last 10 games mu
          ('3 goals in a row - No', 'Neither team scores 3 goals in a row. Goal-order model (checked on 2,594 matches: 23.8% predicted vs 24.0% actual for "Yes"). GOOD 82%+, OK 76%+.'),
          ('Over 1.5 / 2.5 / 3.5 / 4.5', 'Total goals above the line. Over 1.5: GOOD 85%+, OK 78%+. Over 2.5/3.5/4.5: GOOD 80%+, OK 70%+ (rarely reached).'),
          ('Under 4.5', '4 or fewer goals. GOOD 90%+, OK 85%+; needs 80% of the last 20 team games and 3 of the last 5 H2Hs Under 4.5.'),
-         ('No sub in 1st half', 'Top leagues only (ENG, ESP, GER, ITA, FRA, NED tiers 1-2). Competition rate with the miss chance raised 30% '
+         ('No sub in 1st half', 'Top leagues (ENG, ESP, GER, ITA, FRA, NED tiers 1-2, incl. the Championship) plus England League One. Competition rate with the miss chance raised 30% '
                                 '(22-Nov backtest: league rates were ~4 points optimistic). GOOD 85%+, OK 80%+.'),
-         ('No goal by a substitute', 'Top leagues only. Competition rate this season. GOOD 75%+, OK 68%+.'),
+         ('No goal by a substitute', 'Same leagues as above (incl. Championship and League One). Competition rate this season. GOOD 75%+, OK 68%+.'),
          ('Weak team handicap +2 / +3', '3-way European handicap for the underdog: "2:0" = weak home team starts 2 up, "0:2" = weak away team starts 2 up. '
                                         '+2 wins unless the favourite wins by 2+; +3 wins unless the favourite wins by 3+. Only when there is a clear favourite (45%+). '
                                         '+2: GOOD 88%+, OK 82%+; +3: GOOD 93%+, OK 88%+.'),
