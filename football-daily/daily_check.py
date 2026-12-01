@@ -262,6 +262,9 @@ for f in FX:
         ('Shots on target Under 13.5', 'Under 13.5 shots on target', p_sot, verdict(p_sot, 0.92, 0.88), sot_note),
     ] + [(f'Shots on target Over {l}', f'Over {l} shots on target', sot_over[l], verdict(sot_over[l], 0.82, 0.75), sot_note)
          for l in (6.5, 7.5, 8.5, 9.5)]
+    if q == 'Low' and n10 == 0:  # no bookmaker odds AND no recent results: goal markets would be a pure default, so do not rate them
+        GM = {'Win/Draw/Lose', '3 goals in a row - No', 'Over 1.5', 'Over 2.5', 'Over 3.5', 'Over 4.5', 'Under 4.5', 'Weak team handicap +2', 'Weak team handicap +3'}
+        markets = [(m[0], m[1], np.nan, 'N/A', 'no odds and no recent results for these teams') if m[0] in GM else m for m in markets]
     OUT.append(dict(f=f, q=q, lh=lh, la=la, odds=odds, m=markets, news=news or '-', fav=fav, weak=weak,
                     form_h=' '.join(res(a, b) for a, b in hl), form_a=' '.join(res(a, b) for a, b in al),
                     h2h='; '.join(f"{e['home']} {e['hs']}-{e['as_']} {e['away']} ({e['date'][:4]})" for e in h2_) or 'no meetings',
