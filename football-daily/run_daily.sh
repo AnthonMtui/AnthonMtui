@@ -31,7 +31,7 @@ for lg in eng.1 esp.1 ger.1 bra.1 ita.1 ita.2 fra.coupe_de_france fra.1 caf.cham
           caf.confed esp.2 tur.1 cze.1 swe.1 rus.1 sco.1 bel.1 sui.1 ksa.1 gre.1 rou.1 ita.3 bul.1 ned.2 eng.5 swe.2 mar.1 aut.1 wal.1 svk.1 \
           isr.1 svn.1 rsa.1 tun.1 jor.1 mlt.1 irn.1 aze.1 ken.1 zam.1 \
           ita.coppa_italia esp.copa_del_rey ger.dfb_pokal ned.cup eng.4 sco.2 rou.cup ind.1 uga.1 kuw.1 aze.cup \
-          fifa.wwc.qual concacaf.w.championship; do
+          fifa.wwc.qual concacaf.w.championship cyp.1 tur.cup rwa.1; do
   for d in "$TODAY" "$TOMORROW"; do curl -s --compressed --max-time 20 "https://site.api.espn.com/apis/site/v2/sports/soccer/$lg/scoreboard?dates=$d" -o "espn/${lg}_$d.json" & done
 done; wait
 

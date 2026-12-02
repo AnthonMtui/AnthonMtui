@@ -85,6 +85,9 @@ RULES = [
     (r'^uganda$', r'premier league', 'Uganda Premier League', '-'),
     (r'^kuwait$', r'premier league', 'Kuwait Premier League', '-'),
     (r'^azerbaijan$', r'cup', 'Azerbaijan Cup', '-'),
+    # added 2 Dec 2026
+    (r'^cyprus$', r'^1st division', 'Cyprus 1st Division', '-'),
+    (r'^turk', r'(turkiye|turkish) cup|kupas', 'Turkiye Cup', '-'),
 ]
 
 
