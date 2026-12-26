@@ -1,5 +1,5 @@
 """Daily check: W/D/L, 3-in-a-row No, Over 1.5-4.5, Under 4.5, no 1st-half sub (top leagues), no substitute goal (top leagues),
-weak-team handicap 2:0 / 3:0, 1st-half cards Under 1.5, shots on target Under 13.5 (top + 2nd tiers), discipline / suspension flags.
+weak-team handicap 2:0 / 3:0, 1st-half cards Under 1.5, shots on target 10.5 Under/Over pick (top + 2nd tiers), discipline / suspension flags.
 Writes Version 1 (full grid, like before) and Version 2 (my selections per market)."""
 import sys, os, json, re, glob, datetime
 import numpy as np, pandas as pd
@@ -16,6 +16,8 @@ FX = json.load(open(os.path.join(D, 'fixtures.json')))
 EAT = datetime.timezone(datetime.timedelta(hours=3))
 TODAY = datetime.datetime.now(EAT).strftime('%Y%m%d')
 TITLE = datetime.datetime.now(EAT).strftime('%A %d %B %Y')
+SOT_LINE = 10  # main shots-on-target line is 10.5 (person's request, 26 Dec): Under = 10 or fewer
+SOT_INFL_U, SOT_INFL_O = 1.15, 1.0  # miss-chance multipliers; 26-Dec walk-forward (320 games): Under 80-88% band was 83.1% predicted vs 80.0% actual
 
 
 def load(sub, eid):
@@ -207,12 +209,16 @@ for f in FX:
     fav_h = mp['H_WIN'] >= mp['A_WIN']; fav, weak = (H, A) if fav_h else (A, H)
     marg = Dm if fav_h else -Dm
     w2 = float((S * (marg <= 1)).sum()); w3 = float((S * (marg <= 2)).sum()); fav_p = max(mp['H_WIN'], mp['A_WIN'])
-    p_sot = np.nan; sot_note = 'no shots data'; sot_over = {l: np.nan for l in (6.5, 7.5, 8.5, 9.5)}
+    sot_side, p_sot = '-', np.nan; sot_note = 'no shots data'; sot_over = {l: np.nan for l in (6.5, 7.5, 8.5, 9.5)}
     if f['grp'] in ('TOP', 'T2', 'SHOTS') and cr.get('s_h') is not None:
         gm = (cr['s_h'] + cr['s_a']) / 2
         hf, ha, nh = team_sot(cr['gt'], H, gm); af, aa, na = team_sot(cr['gt'], A, gm)
         mu = cr['s_h'] * (hf / gm) * (aa / gm) + cr['s_a'] * (af / gm) * (ha / gm)
-        p_sot = 0.7 * float(nbinom.cdf(13, cr['s_disp'], cr['s_disp'] / (cr['s_disp'] + mu))) + 0.3 * cr['s_emp']
+        # main shots line 10.5: Under = 10 or fewer. Pick the likelier side; its miss chance is raised per the backtest.
+        pu = 0.7 * float(nbinom.cdf(SOT_LINE, cr['s_disp'], cr['s_disp'] / (cr['s_disp'] + mu))) + 0.3 * float((cr['s_tot'] <= SOT_LINE).mean())
+        k = 1 + (SOT_INFL_U - 1) * min(1.0, max(0.0, pu - 0.6) / 0.2)  # margin ramps in from 60% to full at 80%+
+        sot_side, p_sot = ('Under', 1 - (1 - pu) * k) if pu >= 0.5 else ('Over', 1 - pu * SOT_INFL_O)
+        if p_sot < 0.55: sot_side = f'Coin flip (lean {sot_side})'
         sot_note = f'expected shots on target {mu:.1f}'
         for line, infl in ((6.5, 1.15), (7.5, 1.25), (8.5, 1.25), (9.5, 1.25)):  # miss chance raised per backtest (8,504 matches)
             pm = 1 - float(nbinom.cdf(int(line), cr['s_disp'], cr['s_disp'] / (cr['s_disp'] + mu)))
@@ -259,7 +265,8 @@ for f in FX:
          verdict(w3, 0.93, 0.88, low) if fav_p >= 0.45 else 'N/A', f'wins unless {fav} win by 3+' if fav_p >= 0.45 else 'no clear favourite'),
         ('1st-half cards Under 1.5', '0 or 1 card before half-time', cr['c1u15'], verdict(cr['c1u15'], 0.80, 0.72),
          f"competition rate ({cr['n_c1']} games)" if not np.isnan(cr['c1u15']) else 'no reliable card data'),
-        ('Shots on target Under 13.5', 'Under 13.5 shots on target', p_sot, verdict(p_sot, 0.92, 0.88), sot_note),
+        ('Shots on target 10.5 Under/Over', f'{sot_side} {SOT_LINE}.5 shots on target' if sot_side != '-' else '-', p_sot, verdict(p_sot, 0.88, 0.80),
+         sot_note + (f' - Under = {SOT_LINE} or fewer, Over = {SOT_LINE + 1} or more' if sot_side != '-' else '')),
     ] + [(f'Shots on target Over {l}', f'Over {l} shots on target', sot_over[l], verdict(sot_over[l], 0.82, 0.75), sot_note)
          for l in (6.5, 7.5, 8.5, 9.5)]
     if q == 'Low' and n10 == 0:  # no bookmaker odds AND no recent results: goal markets would be a pure default, so do not rate them
@@ -267,7 +274,7 @@ for f in FX:
         markets = [(m[0], m[1], np.nan, 'N/A', 'no odds and no recent results for these teams') if m[0] in GM else m for m in markets]
     OUT.append(dict(f=f, q=q, lh=lh, la=la, sig=sig, n10=n10, odds=odds, m=markets, news=news or '-', fav=fav, weak=weak,
                     extra=dict(c1u15=cr['c1u15'], no1h=cr['no1h'] if top else np.nan, sgno=cr['sgno'] if top else np.nan,
-                               sot_u135=p_sot, sot_over=sot_over, sot_note=sot_note),
+                               sot_main=p_sot, sot_side=sot_side, sot_over=sot_over, sot_note=sot_note),
                     form_h=' '.join(res(a, b) for a, b in hl), form_a=' '.join(res(a, b) for a, b in al),
                     h2h='; '.join(f"{e['home']} {e['hs']}-{e['as_']} {e['away']} ({e['date'][:4]})" for e in h2_) or 'no meetings',
                     ko=f['ko'][8:10] + ':' + f['ko'][10:12] + ('' if f['ko'][:8] == TODAY else ' (next day)')))
@@ -326,9 +333,10 @@ RULES = [('Win/Draw/Lose', 'GOOD 65%+ (70%+ Low data), OK 55%+; last 10 games mu
                                         '+2 wins unless the favourite wins by 2+; +3 wins unless the favourite wins by 3+. Only when there is a clear favourite (45%+). '
                                         '+2: GOOD 88%+, OK 82%+; +3: GOOD 93%+, OK 88%+.'),
          ('1st-half cards Under 1.5', 'At most 1 card (yellow or red) before half-time. Competition rate this season (needs 20+ matches with card data). GOOD 80%+, OK 72%+.'),
-         ('Shots on target Under 13.5', 'Both teams together 13 or fewer shots on target. Top leagues and 2nd tiers. 70% team model + 30% competition rate; '
-                                        'backtested on 8,504 matches (top band 96.4% predicted vs 96.1% actual). GOOD 92%+, OK 88%+.'),
-         ('Shots on target Over 6.5 / 7.5 / 8.5 / 9.5', 'Both teams together have MORE shots on target than the line. Same team model as Under 13.5. '
+         ('Shots on target 10.5 Under/Over', 'Both teams together: Under = 10 or fewer shots on target, Over = 11 or more. The report picks the likelier side '
+                                            'for every game. Top leagues and 2nd tiers. 70% team model + 30% competition rate; walk-forward check on 320 games '
+                                            '(26 Dec): Under predicted 71% vs 73% actual; miss chance raised up to 15% for 80%+ games. Under 55% either way = coin flip. GOOD 88%+, OK 80%+.'),
+         ('Shots on target Over 6.5 / 7.5 / 8.5 / 9.5', 'Both teams together have MORE shots on target than the line. Same team model as the 10.5 line. '
                                                        'Backtested on 8,504 matches: Over 6.5 82% predicted vs 81.9% actual; the miss chance is raised 15% (6.5) '
                                                        'and 25% (7.5+) to remove slight over-confidence at the top. GOOD 82%+, OK 75%+.'),
          ('Data High / Low', 'High = expected goals from bookmaker odds (DraftKings via ESPN). Low = no odds: last 10 games + H2H with extra uncertainty, thresholds +3 points.'),

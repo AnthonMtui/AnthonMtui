@@ -111,7 +111,7 @@ def game_block(m):
     if e.get('c1u15') is not None: ng.append(('1st-half bookings Under 1.5 (cards)', e['c1u15']))
     if e.get('no1h') is not None: ng.append(('No substitution in 1st half', e['no1h']))
     if e.get('sgno') is not None: ng.append(('Substitute to score: No', e['sgno']))
-    if e.get('sot_u135') is not None: ng.append(('Shots on target Under 13.5', e['sot_u135']))
+    if e.get('sot_main') is not None: ng.append((f"Shots on target {e.get('sot_side', '?')} 10.5 (my pick)", e['sot_main']))
     for k, v in (e.get('sot_over') or {}).items():
         if v is not None: ng.append((f'Shots on target Over {k}', v))
     L.append('**Other markets (from league history)**')

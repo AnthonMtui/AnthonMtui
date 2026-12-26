@@ -4,6 +4,8 @@
 # Usage: bash football-daily/run_daily.sh
 set -u
 HERE="$(cd "$(dirname "$0")" && pwd)"
+# fresh cloud containers may lack the analysis packages
+python3 -c "import scipy, pandas, numpy, openpyxl" 2>/dev/null || pip install -q scipy pandas numpy openpyxl >/dev/null 2>&1
 TODAY=$(TZ=Africa/Dar_es_Salaam date +%Y%m%d)
 TOMORROW=$(TZ=Africa/Dar_es_Salaam date -d tomorrow +%Y%m%d)
 DAYLABEL=$(TZ=Africa/Dar_es_Salaam date +%Y-%m-%d)
