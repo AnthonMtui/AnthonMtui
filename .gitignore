@@ -1,0 +1,3 @@
+# plugin runtime state (daemon, logs, memory databases), not project files
+.claude-flow/
+.swarm/
